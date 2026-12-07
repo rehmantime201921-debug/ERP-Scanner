@@ -19,6 +19,18 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import java.net.Inet4Address;
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
+import java.net.NetworkInterface;
+import java.net.Socket;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Enumeration;
+import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import java.util.regex.Pattern;
 
 /**
@@ -37,6 +49,70 @@ public class MainActivity extends Activity {
     private WebView wv;
     private SharedPreferences sp;
     private PermissionRequest pending;
+
+    private volatile String scanState = "";
+
+    private static String join(List<String> l) {
+        StringBuilder b = new StringBuilder();
+        for (String x : l) {
+            if (b.length() > 0) b.append(',');
+            b.append(x);
+        }
+        return b.toString();
+    }
+
+    /** Looks for an open MEGA ERP scanner port on the /24 of each private address of this phone. */
+    private static List<String> findComputers(int port) {
+        final List<String> found = Collections.synchronizedList(new ArrayList<String>());
+        final int pt = port;
+        try {
+            List<String> own = new ArrayList<String>();
+            List<String> prefixes = new ArrayList<String>();
+            Enumeration<NetworkInterface> en = NetworkInterface.getNetworkInterfaces();
+            while (en != null && en.hasMoreElements()) {
+                NetworkInterface ni = en.nextElement();
+                if (!ni.isUp() || ni.isLoopback()) continue;
+                Enumeration<InetAddress> ad = ni.getInetAddresses();
+                while (ad.hasMoreElements()) {
+                    InetAddress a = ad.nextElement();
+                    if (!(a instanceof Inet4Address)) continue;
+                    String h = a.getHostAddress();
+                    if (!lanHost(h) || h.startsWith("169.254.")) continue;
+                    own.add(h);
+                    String pre = h.substring(0, h.lastIndexOf('.') + 1);
+                    if (!prefixes.contains(pre)) prefixes.add(pre);
+                }
+            }
+            ExecutorService ex = Executors.newFixedThreadPool(48);
+            for (String pre : prefixes) {
+                for (int i = 1; i < 255; i++) {
+                    final String h = pre + i;
+                    if (own.contains(h)) continue;
+                    ex.execute(new Runnable() {
+                        @Override
+                        public void run() {
+                            Socket so = new Socket();
+                            try {
+                                so.connect(new InetSocketAddress(h, pt), 600);
+                                found.add(h);
+                            } catch (Exception e) {
+                                // not here
+                            } finally {
+                                try { so.close(); } catch (Exception e) { }
+                            }
+                        }
+                    });
+                }
+            }
+            ex.shutdown();
+            ex.awaitTermination(25, TimeUnit.SECONDS);
+        } catch (Exception e) {
+            // ignore
+        }
+        List<String> r = new ArrayList<String>(found);
+        Collections.sort(r);
+        return r;
+    }
 
     private static boolean lanHost(String h) {
         return h != null && LAN.matcher(h).matches();
@@ -158,6 +234,24 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void save(String u) {
             if (okUrl(u)) sp.edit().putString("url", u).apply();
+        }
+
+        /** Starts a background search for MEGA ERP computers on every local network of the phone (Wi-Fi, USB cable, hotspot). */
+        @JavascriptInterface
+        public void startScan(final int port) {
+            scanState = "";
+            new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    scanState = "done:" + join(findComputers(port <= 0 ? 8780 : port));
+                }
+            }).start();
+        }
+
+        /** "" while searching, "done:ip,ip" when finished. */
+        @JavascriptInterface
+        public String scanResult() {
+            return scanState;
         }
 
         @JavascriptInterface

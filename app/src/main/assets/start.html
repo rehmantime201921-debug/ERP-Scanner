@@ -30,6 +30,13 @@ button.g{background:#2a4a43}
 </div>
 
 <div class="card">
+  <b>Auto find computer (Wi-Fi or USB cable)</b><br>
+  <span class="small">USB cable: phone Settings &gt; USB tethering ON. MEGA ERP must be open with Mobile Scanner ON.</span>
+  <button id="auto">Find computer automatically</button>
+  <div id="found"></div>
+</div>
+
+<div class="card">
   <b>Option 1: scan the QR code</b><br>
   On the computer open MEGA ERP: <b>Settings &gt; Mobile Scanner</b> and turn it ON. A QR code is shown there.
   <button id="qrb">Scan the QR code</button>
@@ -42,7 +49,7 @@ button.g{background:#2a4a43}
   <input id="code" placeholder="6-digit pairing code" inputmode="numeric" maxlength="6" autocomplete="off">
   <button id="conn">Connect</button>
 </div>
-<p class="small">The phone and the computer must be on the same Wi-Fi. This app only connects to computers of your own network.</p>
+<p class="small">The phone and the computer must be on the same Wi-Fi or connected by USB tethering. This app only connects to computers of your own network.</p>
 
 <script src="zxing.min.js"></script>
 <script>
@@ -62,6 +69,29 @@ $("conn").onclick=function(){
   if(!/^\d{6}$/.test(c)){showErr("The pairing code has 6 digits (shown in MEGA ERP > Settings > Mobile Scanner).");return}
   if(ip.indexOf(":")<0)ip+=":8780";
   go("https://"+ip+"/?c="+c)};
+function codeFromLast(){var m=/[?&]c=(\d{6})/.exec(last||"");return m?m[1]:""}
+function portFromLast(){var m=/:(\d{2,5})\//.exec(last||"");return m?+m[1]:8780}
+function autoFind(){
+  var f=$("found"),b=$("auto");
+  if(!A||!A.startScan){showErr("Auto find needs the newest MEGA Scan app.");return}
+  b.disabled=true;b.textContent="Searching...";f.innerHTML="";
+  A.startScan(portFromLast());
+  var t=setInterval(function(){var r="";try{r=A.scanResult()}catch(e){}
+    if(r.indexOf("done:")!==0)return;clearInterval(t);b.disabled=false;b.textContent="Find computer automatically";
+    var l=r.slice(5).split(",").filter(Boolean);
+    if(!l.length){f.innerHTML='<p class="small">No computer found. Check: USB tethering ON (or same Wi-Fi), MEGA ERP open, Settings &gt; Mobile Scanner ON, Windows firewall allowed.</p>';return}
+    var c=codeFromLast();
+    if(c&&l.length===1){go("https://"+l[0]+":"+portFromLast()+"/?c="+c);return}
+    l.forEach(function(h){var d=document.createElement("div");d.className="row";
+      var x=document.createElement("button");x.textContent="Connect to "+h;
+      x.onclick=function(){
+        var cc=c||$("code").value.trim();
+        if(!/^\d{6}$/.test(cc)){$("ip").value=h;showErr("Found "+h+". Type the 6-digit pairing code below and press Connect.");return}
+        go("https://"+h+":"+portFromLast()+"/?c="+cc)};
+      d.appendChild(x);f.appendChild(d)})
+  },700)}
+$("auto").onclick=autoFind;
+if(q.get("err")&&last)autoFind();
 function stopCam(){clearInterval(timer);if(stream){stream.getTracks().forEach(function(t){t.stop()});stream=null}$("cam").style.display="none"}
 $("qrb").onclick=function(){
   if(stream){stopCam();return}

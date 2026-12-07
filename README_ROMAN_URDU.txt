@@ -34,3 +34,6 @@ PHONE PAR USE
 WIFI NA HO TO CABLE SE
   Phone ko USB data cable se computer mein lagayein > phone Settings mein "USB tethering" ON karein > computer par Mobile Scanner page mein
   QR ke neeche list se naya network (Ethernet / USB, 192.168.42.x) chunein > app se QR scan karein.
+
+
+NAYA: 'Find computer automatically' button - wifi na ho to USB tethering ON karke ye button dabayein, app computer khud dhoondh leti hai (pehli baar pairing code chahiye, baad mein khud connect).
