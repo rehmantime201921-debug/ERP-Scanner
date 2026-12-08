@@ -42,3 +42,18 @@ AUTO UPDATE (naya)
   App ka screen wala hissa (start.html) GitHub Pages se khud update hota hai. Sirf docs folder ki file upload karein, phones par dobara APK install nahi karni.
   Aik baar: GitHub repo > Settings > Pages > Source: "Deploy from a branch" > Branch: main, Folder: /docs > Save.
   Phone par app internet milte hi naya screen download kar leti hai; internet na ho to purana saved screen chalta hai.
+
+
+IPHONE PAR USE (naya) - koi app install nahi karni
+  Iphone par APK nahi chalti, lekin same screen Safari mein chalti hai. Ye docs folder GitHub Pages par hota hai (upar "AUTO UPDATE" wala Pages setting).
+  Tareeqa 1 (sab se asan):
+    1. Computer par MEGA ERP > Settings > Mobile Scanner ON karein. QR code nazar aayega.
+    2. iPhone ka normal Camera kholein aur us QR par rakhein. Upar link aayega, us par tap karein. Safari mein khulega.
+    3. Safari "This connection is not private" kahe to: Show Details > "visit this website" > Visit Website. (Computer apna certificate banata hai, ye normal hai. Sirf pehli baar.)
+    4. Camera ki permission Allow karein. Phir computer par New Sale kholein aur barcode scan karein.
+  Tareeqa 2 (MEGA Scan screen se):
+    1. Safari mein ye kholein: https://rehmantime201921-debug.github.io/ERP-Scanner/start.html
+    2. "Scan the QR code" ya address + 6-digit code type karke Connect dabayein. Pichla computer browser yaad rakhta hai.
+    3. Share button > "Add to Home Screen" se MEGA Scan ka icon home screen par aa jata hai (ye Safari mein hi khulta hai).
+  iPhone par "Find computer automatically" nahi hota (wo sirf Android app mein hai). Wifi na ho to iPhone ka Personal Hotspot ON karein aur computer ko us se connect karein.
+  Zaroori: iPhone aur computer same Wi-Fi par hon.

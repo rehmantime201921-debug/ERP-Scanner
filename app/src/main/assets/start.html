@@ -1,6 +1,9 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1f1b">
+<meta name="apple-mobile-web-app-title" content="MEGA Scan">
+<link rel="apple-touch-icon" href="icon.png">
 <title>MEGA Scan</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -19,6 +22,7 @@ button.g{background:#2a4a43}
 #v{width:100%;display:block;max-height:46vh;object-fit:cover}
 #cam div{position:absolute;left:0;right:0;bottom:6px;text-align:center;font-size:13px;color:#ddd;text-shadow:0 1px 2px #000}
 .small{color:#b9cdc8;font-size:13px}
+.note{background:#3a3210;border:1px solid #7a6a1c}
 </style></head><body>
 <h1>MEGA Scan</h1>
 <p class="sub">Scan the barcode of a medicine with this phone. It is added to the bill on the MEGA ERP computer.</p>
@@ -29,7 +33,12 @@ button.g{background:#2a4a43}
   <div class="row"><button id="goLast">Connect</button><button id="forget" class="g">Forget</button></div>
 </div>
 
-<div class="card">
+<div id="iosCard" class="card note" style="display:none">
+  <b>iPhone / browser</b><br>
+  <span class="small">After you connect, Safari may say <b>"This connection is not private"</b>. This is normal: the computer makes its own certificate. Tap <b>Show Details</b> &gt; <b>visit this website</b> (once). Then allow the camera. Phone and computer must be on the same Wi-Fi (or use the iPhone Personal Hotspot with the computer connected to it).</span>
+</div>
+
+<div id="autoCard" class="card">
   <b>Auto find computer (Wi-Fi or USB cable)</b><br>
   <span class="small">USB cable: phone Settings &gt; USB tethering ON. MEGA ERP must be open with Mobile Scanner ON.</span>
   <button id="auto">Find computer automatically</button>
@@ -55,14 +64,17 @@ button.g{background:#2a4a43}
 <script>
 (function(){
 var $=function(i){return document.getElementById(i)},A=window.MegaApp||null,stream=null,timer=0;
+var store={save:function(u){try{localStorage.setItem("mega_last",u)}catch(e){}},last:function(){try{return localStorage.getItem("mega_last")||""}catch(e){return ""}},forget:function(){try{localStorage.removeItem("mega_last")}catch(e){}}};
+var S=A||store;
+if(!A){$("autoCard").style.display="none";$("iosCard").style.display="block"}
 function showErr(t){var e=$("err");e.textContent=t;e.style.display="block"}
 var q=new URLSearchParams(location.search);
 if(q.get("err"))showErr("Cannot connect to the computer ("+q.get("err")+"). Check that the phone is on the same Wi-Fi, MEGA ERP is open on the computer and Settings > Mobile Scanner is ON.");
 function lanOk(u){var m=/^https:\/\/(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})(:\d{2,5})?\//.exec(u);if(!m)return false;var a=+m[1],b=+m[2];return a===10||(a===192&&b===168)||(a===172&&b>=16&&b<=31)||(a===169&&b===254)}
 function go(u){if(!lanOk(u)){showErr("This is not an address of a computer on your own network. Scan the QR code shown in MEGA ERP.");return false}
-  try{A&&A.save(u)}catch(e){}stopCam();location.href=u;return true}
-var last="";try{last=A?A.last():""}catch(e){}
-if(last){$("lastc").style.display="block";$("lh").textContent=last.replace(/\?.*$/,"");$("goLast").onclick=function(){go(last)};$("forget").onclick=function(){try{A.forget()}catch(e){}$("lastc").style.display="none"}}
+  try{S.save(u)}catch(e){}stopCam();location.href=u;return true}
+var last="";try{last=S.last()||""}catch(e){}
+if(last){$("lastc").style.display="block";$("lh").textContent=last.replace(/\?.*$/,"");$("goLast").onclick=function(){go(last)};$("forget").onclick=function(){try{S.forget()}catch(e){}$("lastc").style.display="none"}}
 $("conn").onclick=function(){
   var ip=$("ip").value.trim().replace(/^https?:\/\//,"").replace(/\/.*$/,""),c=$("code").value.trim();
   if(!/^\d{1,3}(\.\d{1,3}){3}(:\d{2,5})?$/.test(ip)){showErr("Type the computer address like 192.168.1.5 (shown in MEGA ERP > Settings > Mobile Scanner).");return}
