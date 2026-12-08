@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>MEGA Scan</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:#0b1f1b;color:#fff;font-family:Roboto,Arial,sans-serif;min-height:100%}
+body{padding:16px 16px 40px;max-width:520px;margin:0 auto}
+h1{font-size:24px;margin:8px 0 2px}
+.sub{color:#b9cdc8;font-size:14px;margin:0 0 16px}
+.card{background:#16302a;border-radius:14px;padding:14px;margin-bottom:12px;font-size:15px;line-height:1.5}
+.card b{font-size:16px}
+input{width:100%;font:inherit;padding:12px;margin:8px 0 0;border-radius:10px;border:1px solid #2c4a43;background:#0f2824;color:#fff}
+button{font:inherit;border:0;border-radius:10px;padding:13px;background:#1b8f4a;color:#fff;width:100%;margin-top:10px;font-weight:600}
+button.g{background:#2a4a43}
+.row{display:flex;gap:8px}.row button{flex:1}
+.err{background:#a3162b;border-radius:12px;padding:12px;margin-bottom:12px;font-size:14px;line-height:1.45}
+#cam{display:none;margin-top:10px;position:relative;background:#000;border-radius:10px;overflow:hidden}
+#v{width:100%;display:block;max-height:46vh;object-fit:cover}
+#cam div{position:absolute;left:0;right:0;bottom:6px;text-align:center;font-size:13px;color:#ddd;text-shadow:0 1px 2px #000}
+.small{color:#b9cdc8;font-size:13px}
+</style></head><body>
+<h1>MEGA Scan</h1>
+<p class="sub">Scan the barcode of a medicine with this phone. It is added to the bill on the MEGA ERP computer.</p>
+<div id="err" class="err" style="display:none"></div>
+
+<div id="lastc" class="card" style="display:none">
+  <b>Last computer</b><br><span id="lh"></span>
+  <div class="row"><button id="goLast">Connect</button><button id="forget" class="g">Forget</button></div>
+</div>
+
+<div class="card">
+  <b>Auto find computer (Wi-Fi or USB cable)</b><br>
+  <span class="small">USB cable: phone Settings &gt; USB tethering ON. MEGA ERP must be open with Mobile Scanner ON.</span>
+  <button id="auto">Find computer automatically</button>
+  <div id="found"></div>
+</div>
+
+<div class="card">
+  <b>Option 1: scan the QR code</b><br>
+  On the computer open MEGA ERP: <b>Settings &gt; Mobile Scanner</b> and turn it ON. A QR code is shown there.
+  <button id="qrb">Scan the QR code</button>
+  <div id="cam"><video id="v" playsinline muted autoplay></video><div>Point the camera at the QR code on the computer</div></div>
+</div>
+
+<div class="card">
+  <b>Option 2: type it</b>
+  <input id="ip" placeholder="Computer address, for example 192.168.1.5" inputmode="decimal" autocomplete="off">
+  <input id="code" placeholder="6-digit pairing code" inputmode="numeric" maxlength="6" autocomplete="off">
+  <button id="conn">Connect</button>
+</div>
+<p class="small">The phone and the computer must be on the same Wi-Fi or connected by USB tethering. This app only connects to computers of your own network.</p>
+
+<script src="zxing.min.js"></script>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)},A=window.MegaApp||null,stream=null,timer=0;
+function showErr(t){var e=$("err");e.textContent=t;e.style.display="block"}
+var q=new URLSearchParams(location.search);
+if(q.get("err"))showErr("Cannot connect to the computer ("+q.get("err")+"). Check that the phone is on the same Wi-Fi, MEGA ERP is open on the computer and Settings > Mobile Scanner is ON.");
+function lanOk(u){var m=/^https:\/\/(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})(:\d{2,5})?\//.exec(u);if(!m)return false;var a=+m[1],b=+m[2];return a===10||(a===192&&b===168)||(a===172&&b>=16&&b<=31)||(a===169&&b===254)}
+function go(u){if(!lanOk(u)){showErr("This is not an address of a computer on your own network. Scan the QR code shown in MEGA ERP.");return false}
+  try{A&&A.save(u)}catch(e){}stopCam();location.href=u;return true}
+var last="";try{last=A?A.last():""}catch(e){}
+if(last){$("lastc").style.display="block";$("lh").textContent=last.replace(/\?.*$/,"");$("goLast").onclick=function(){go(last)};$("forget").onclick=function(){try{A.forget()}catch(e){}$("lastc").style.display="none"}}
+$("conn").onclick=function(){
+  var ip=$("ip").value.trim().replace(/^https?:\/\//,"").replace(/\/.*$/,""),c=$("code").value.trim();
+  if(!/^\d{1,3}(\.\d{1,3}){3}(:\d{2,5})?$/.test(ip)){showErr("Type the computer address like 192.168.1.5 (shown in MEGA ERP > Settings > Mobile Scanner).");return}
+  if(!/^\d{6}$/.test(c)){showErr("The pairing code has 6 digits (shown in MEGA ERP > Settings > Mobile Scanner).");return}
+  if(ip.indexOf(":")<0)ip+=":8780";
+  go("https://"+ip+"/?c="+c)};
+function codeFromLast(){var m=/[?&]c=(\d{6})/.exec(last||"");return m?m[1]:""}
+function portFromLast(){var m=/:(\d{2,5})\//.exec(last||"");return m?+m[1]:8780}
+function autoFind(){
+  var f=$("found"),b=$("auto");
+  if(!A||!A.startScan){showErr("Auto find needs the newest MEGA Scan app.");return}
+  b.disabled=true;b.textContent="Searching...";f.innerHTML="";
+  A.startScan(portFromLast());
+  var t=setInterval(function(){var r="";try{r=A.scanResult()}catch(e){}
+    if(r.indexOf("done:")!==0)return;clearInterval(t);b.disabled=false;b.textContent="Find computer automatically";
+    var l=r.slice(5).split(",").filter(Boolean);
+    if(!l.length){f.innerHTML='<p class="small">No computer found. Check: USB tethering ON (or same Wi-Fi), MEGA ERP open, Settings &gt; Mobile Scanner ON, Windows firewall allowed.</p>';return}
+    var c=codeFromLast();
+    if(c&&l.length===1){go("https://"+l[0]+":"+portFromLast()+"/?c="+c);return}
+    l.forEach(function(h){var d=document.createElement("div");d.className="row";
+      var x=document.createElement("button");x.textContent="Connect to "+h;
+      x.onclick=function(){
+        var cc=c||$("code").value.trim();
+        if(!/^\d{6}$/.test(cc)){$("ip").value=h;showErr("Found "+h+". Type the 6-digit pairing code below and press Connect.");return}
+        go("https://"+h+":"+portFromLast()+"/?c="+cc)};
+      d.appendChild(x);f.appendChild(d)})
+  },700)}
+$("auto").onclick=autoFind;
+if(q.get("err")&&last)autoFind();
+function stopCam(){clearInterval(timer);if(stream){stream.getTracks().forEach(function(t){t.stop()});stream=null}$("cam").style.display="none"}
+$("qrb").onclick=function(){
+  if(stream){stopCam();return}
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){showErr("The camera is not available. Type the address and code instead.");return}
+  navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:1280}},audio:false}).then(function(s){
+    stream=s;var v=$("v");v.srcObject=s;v.play&&v.play();$("cam").style.display="block";
+    var Z=window.ZXing,h=new Map();h.set(Z.DecodeHintType.POSSIBLE_FORMATS,[Z.BarcodeFormat.QR_CODE]);h.set(Z.DecodeHintType.TRY_HARDER,true);
+    var rd=new Z.MultiFormatReader();rd.setHints(h);var cv=document.createElement("canvas");
+    timer=setInterval(function(){
+      if(!v.videoWidth)return;var w=Math.min(v.videoWidth,800),hh=Math.round(v.videoHeight*w/v.videoWidth);cv.width=w;cv.height=hh;
+      cv.getContext("2d").drawImage(v,0,0,w,hh);
+      try{var r=rd.decode(new Z.BinaryBitmap(new Z.HybridBinarizer(new Z.HTMLCanvasElementLuminanceSource(cv))));var t=r&&r.getText();
+        if(t){if(/^https:\/\//.test(t)){go(t)}else showErr("This QR code is not from MEGA ERP. Scan the QR code shown in Settings > Mobile Scanner.")}}catch(e){}
+    },200);
+  }).catch(function(e){showErr("Camera is not allowed ("+(e&&e.name||"error")+"). Allow the camera for this app in the phone settings, or type the address and code.")})};
+})();
+</script></body></html>

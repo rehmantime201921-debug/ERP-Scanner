@@ -19,6 +19,12 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import java.net.Inet4Address;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
@@ -39,7 +45,94 @@ import java.util.regex.Pattern;
  */
 public class MainActivity extends Activity {
 
-    private static final String START = "file:///android_asset/start.html";
+    private static final String ASSET_START = "file:///android_asset/start.html";
+    /** The screen files are downloaded from here (GitHub Pages) and kept on the phone, so they work without internet too. */
+    private static final String UI_BASE = "https://rehmantime201921-debug.github.io/ERP-Scanner/";
+    private static final String[] UI_FILES = {"start.html", "zxing.min.js"};
+
+    private File uiDir() {
+        return new File(getFilesDir(), "ui");
+    }
+
+    /** Downloaded screen if present, else the one built into the app. */
+    private String startUrl() {
+        File f = new File(uiDir(), "start.html"), z = new File(uiDir(), "zxing.min.js");
+        return (f.exists() && z.exists()) ? Uri.fromFile(f).toString() : ASSET_START;
+    }
+
+    private boolean isLocalUi(String u) {
+        return u != null && (u.startsWith("file:///android_asset/") || u.startsWith(Uri.fromFile(uiDir()).toString()));
+    }
+
+    private static byte[] fetch(String u) throws Exception {
+        HttpURLConnection c = (HttpURLConnection) new URL(u).openConnection();
+        c.setConnectTimeout(6000);
+        c.setReadTimeout(15000);
+        c.setUseCaches(false);
+        if (c.getResponseCode() != 200) throw new Exception("http " + c.getResponseCode());
+        InputStream in = c.getInputStream();
+        ByteArrayOutputStream o = new ByteArrayOutputStream();
+        byte[] b = new byte[8192];
+        int n;
+        while ((n = in.read(b)) > 0) o.write(b, 0, n);
+        in.close();
+        return o.toByteArray();
+    }
+
+    /** Checks GitHub for newer screen files. Silent when there is no internet. Applies the new screen when it is shown next. */
+    private void updateUi() {
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    boolean changed = false;
+                    File dir = uiDir();
+                    dir.mkdirs();
+                    long t = System.currentTimeMillis();
+                    byte[][] got = new byte[UI_FILES.length][];
+                    for (int i = 0; i < UI_FILES.length; i++) {
+                        got[i] = fetch(UI_BASE + UI_FILES[i] + "?t=" + t);
+                        int min = i == 0 ? 1000 : 10000;
+                        if (got[i].length < min) return; // broken upload: keep what we have
+                        if (i == 0 && !new String(got[i], "UTF-8").contains("MEGA Scan")) return;
+                    }
+                    for (int i = 0; i < UI_FILES.length; i++) {
+                        File f = new File(dir, UI_FILES[i]);
+                        boolean same = false;
+                        if (f.exists() && f.length() == got[i].length) {
+                            byte[] old = new byte[(int) f.length()];
+                            java.io.FileInputStream fi = new java.io.FileInputStream(f);
+                            int off = 0, r;
+                            while (off < old.length && (r = fi.read(old, off, old.length - off)) > 0) off += r;
+                            fi.close();
+                            same = java.util.Arrays.equals(old, got[i]);
+                        }
+                        if (same) continue;
+                        File tmp = new File(dir, UI_FILES[i] + ".tmp");
+                        FileOutputStream fo = new FileOutputStream(tmp);
+                        fo.write(got[i]);
+                        fo.close();
+                        if (!tmp.renameTo(f)) {
+                            f.delete();
+                            tmp.renameTo(f);
+                        }
+                        changed = true;
+                    }
+                    if (changed) {
+                        runOnUiThread(new Runnable() {
+                            @Override
+                            public void run() {
+                                String u = wv.getUrl();
+                                if (u != null && u.startsWith("file:")) wv.loadUrl(startUrl());
+                            }
+                        });
+                    }
+                } catch (Exception e) {
+                    // no internet or GitHub not reachable: ignore
+                }
+            }
+        }).start();
+    }
     private static final Pattern LAN = Pattern.compile(
             "^(10\\.\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}"
                     + "|192\\.168\\.\\d{1,3}\\.\\d{1,3}"
@@ -158,14 +251,14 @@ public class MainActivity extends Activity {
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
                 String u = r.getUrl().toString();
-                return !(u.startsWith("file:///android_asset/") || okUrl(u));
+                return !(isLocalUi(u) || okUrl(u));
             }
 
             @Override
             public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) {
                 if (r.isForMainFrame() && !r.getUrl().toString().startsWith("file:")) {
                     CharSequence d = e.getDescription();
-                    v.loadUrl(START + "?err=" + Uri.encode(d == null ? "" : d.toString()));
+                    v.loadUrl(startUrl() + "?err=" + Uri.encode(d == null ? "" : d.toString()));
                 }
             }
         });
@@ -194,7 +287,8 @@ public class MainActivity extends Activity {
         }
 
         String last = sp.getString("url", "");
-        wv.loadUrl(okUrl(last) ? last : START);
+        wv.loadUrl(okUrl(last) ? last : startUrl());
+        updateUi();
     }
 
     @Override
@@ -212,7 +306,7 @@ public class MainActivity extends Activity {
     public void onBackPressed() {
         String u = wv.getUrl();
         if (u != null && !u.startsWith("file:")) {
-            wv.loadUrl(START); // from the scanner page, Back goes to the connect screen
+            wv.loadUrl(startUrl()); // from the scanner page, Back goes to the connect screen
         } else {
             super.onBackPressed();
         }

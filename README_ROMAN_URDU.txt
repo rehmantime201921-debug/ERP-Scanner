@@ -37,3 +37,8 @@ WIFI NA HO TO CABLE SE
 
 
 NAYA: 'Find computer automatically' button - wifi na ho to USB tethering ON karke ye button dabayein, app computer khud dhoondh leti hai (pehli baar pairing code chahiye, baad mein khud connect).
+
+AUTO UPDATE (naya)
+  App ka screen wala hissa (start.html) GitHub Pages se khud update hota hai. Sirf docs folder ki file upload karein, phones par dobara APK install nahi karni.
+  Aik baar: GitHub repo > Settings > Pages > Source: "Deploy from a branch" > Branch: main, Folder: /docs > Save.
+  Phone par app internet milte hi naya screen download kar leti hai; internet na ho to purana saved screen chalta hai.
