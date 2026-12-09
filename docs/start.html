@@ -71,13 +71,13 @@ button.g:active{background:#eef1f6}
 <p class="small">The phone and the computer must be on the same Wi-Fi or connected by USB tethering. This app only connects to computers of your own network.</p>
 
 </main>
-<script src="zxing.min.js"></script>
 <script>
 (function(){
 var $=function(i){return document.getElementById(i)},A=window.MegaApp||null,stream=null,timer=0;
 var store={save:function(u){try{localStorage.setItem("mega_last",u)}catch(e){}},last:function(){try{return localStorage.getItem("mega_last")||""}catch(e){return ""}},forget:function(){try{localStorage.removeItem("mega_last")}catch(e){}}};
 var S=A||store;
 if(!A){$("autoCard").style.display="none";$("iosCard").style.display="block"}
+function loadZx(cb){if(window.ZXing){cb();return}var e=document.createElement("script");e.src="zxing.min.js";e.onload=cb;e.onerror=function(){showErr("Could not load the QR reader. Type the address and code instead.")};document.head.appendChild(e)}
 function showErr(t){var e=$("err");e.textContent=t;e.style.display="block"}
 var q=new URLSearchParams(location.search);
 if(q.get("err"))showErr("Cannot connect to the computer ("+q.get("err")+"). Check that the phone is on the same Wi-Fi, MEGA ERP is open on the computer and Settings > Mobile Scanner is ON.");
@@ -119,7 +119,7 @@ function stopCam(){clearInterval(timer);if(stream){stream.getTracks().forEach(fu
 $("qrb").onclick=function(){
   if(stream){stopCam();return}
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){showErr("The camera is not available. Type the address and code instead.");return}
-  navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:1280}},audio:false}).then(function(s){
+  loadZx(function(){navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:1280}},audio:false}).then(function(s){
     stream=s;var v=$("v");v.srcObject=s;v.play&&v.play();$("cam").style.display="block";
     var Z=window.ZXing,h=new Map();h.set(Z.DecodeHintType.POSSIBLE_FORMATS,[Z.BarcodeFormat.QR_CODE]);h.set(Z.DecodeHintType.TRY_HARDER,true);
     var rd=new Z.MultiFormatReader();rd.setHints(h);var cv=document.createElement("canvas");
@@ -129,6 +129,6 @@ $("qrb").onclick=function(){
       try{var r=rd.decode(new Z.BinaryBitmap(new Z.HybridBinarizer(new Z.HTMLCanvasElementLuminanceSource(cv))));var t=r&&r.getText();
         if(t){if(/^https:\/\//.test(t)){go(t)}else showErr("This QR code is not from MEGA ERP. Scan the QR code shown in Settings > Mobile Scanner.")}}catch(e){}
     },200);
-  }).catch(function(e){showErr("Camera is not allowed ("+(e&&e.name||"error")+"). Allow the camera for this app in the phone settings, or type the address and code.")})};
+  }).catch(function(e){showErr("Camera is not allowed ("+(e&&e.name||"error")+"). Allow the camera for this app in the phone settings, or type the address and code.")})})};
 })();
 </script></body></html>

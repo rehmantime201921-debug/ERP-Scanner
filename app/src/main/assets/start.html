@@ -1,35 +1,45 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0b1f1b">
+<meta name="theme-color" content="#14264d">
 <meta name="apple-mobile-web-app-title" content="MEGA Scan">
 <link rel="apple-touch-icon" href="icon.png">
 <title>MEGA Scan</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;background:#0b1f1b;color:#fff;font-family:Roboto,Arial,sans-serif;min-height:100%}
-body{padding:16px 16px 40px;max-width:520px;margin:0 auto}
-h1{font-size:24px;margin:8px 0 2px}
-.sub{color:#b9cdc8;font-size:14px;margin:0 0 16px}
-.card{background:#16302a;border-radius:14px;padding:14px;margin-bottom:12px;font-size:15px;line-height:1.5}
-.card b{font-size:16px}
-input{width:100%;font:inherit;padding:12px;margin:8px 0 0;border-radius:10px;border:1px solid #2c4a43;background:#0f2824;color:#fff}
-button{font:inherit;border:0;border-radius:10px;padding:13px;background:#1b8f4a;color:#fff;width:100%;margin-top:10px;font-weight:600}
-button.g{background:#2a4a43}
+html,body{margin:0;background:#eef1f6;color:#1d2433;font-family:Roboto,"Segoe UI",Arial,sans-serif;min-height:100%}
+header{background:#14264d;color:#fff;padding:20px 18px 18px;border-bottom:3px solid #2f6fe4}
+header .in{max-width:520px;margin:0 auto}
+h1{font-size:22px;font-weight:700;letter-spacing:.2px;margin:0 0 4px}
+.sub{color:#b8c4de;font-size:13.5px;line-height:1.4;margin:0}
+main{max-width:520px;margin:0 auto;padding:16px 16px 40px}
+.card{background:#fff;border:1px solid #d5dbe6;border-radius:6px;padding:14px;margin-bottom:12px;font-size:14.5px;line-height:1.5}
+.card b{font-size:15px;color:#14264d}
+input{width:100%;font:inherit;padding:11px 12px;margin:8px 0 0;border-radius:5px;border:1px solid #b9c2d3;background:#fff;color:#1d2433}
+input:focus{outline:2px solid #2f6fe4;outline-offset:-1px;border-color:#2f6fe4}
+input::placeholder{color:#8590a5}
+button{font:inherit;border:0;border-radius:5px;padding:12px;background:#2358c4;color:#fff;width:100%;margin-top:10px;font-weight:600}
+button:active{background:#1b479f}
+button:disabled{background:#8fa3cc}
+button.g{background:#fff;color:#2358c4;border:1px solid #b9c2d3}
+button.g:active{background:#eef1f6}
 .row{display:flex;gap:8px}.row button{flex:1}
-.err{background:#a3162b;border-radius:12px;padding:12px;margin-bottom:12px;font-size:14px;line-height:1.45}
-#cam{display:none;margin-top:10px;position:relative;background:#000;border-radius:10px;overflow:hidden}
+.err{background:#fdecea;border:1px solid #e2a29b;color:#8a1f17;border-radius:6px;padding:11px 12px;margin-bottom:12px;font-size:14px;line-height:1.45}
+#cam{display:none;margin-top:10px;position:relative;background:#000;border-radius:5px;overflow:hidden}
 #v{width:100%;display:block;max-height:46vh;object-fit:cover}
-#cam div{position:absolute;left:0;right:0;bottom:6px;text-align:center;font-size:13px;color:#ddd;text-shadow:0 1px 2px #000}
-.small{color:#b9cdc8;font-size:13px}
-.note{background:#3a3210;border:1px solid #7a6a1c}
+#cam div{position:absolute;left:0;right:0;bottom:6px;text-align:center;font-size:13px;color:#eee;text-shadow:0 1px 2px #000}
+.small{color:#5b667c;font-size:13px}
+.note{background:#fff8e1;border-color:#e3d08a}
+.or{display:flex;align-items:center;gap:10px;color:#7a869c;font-size:12.5px;margin:2px 0 12px}
+.or:before,.or:after{content:"";flex:1;height:1px;background:#d5dbe6}
 </style></head><body>
-<h1>MEGA Scan</h1>
-<p class="sub">Scan the barcode of a medicine with this phone. It is added to the bill on the MEGA ERP computer.</p>
+<header><div class="in"><h1>MEGA Scan</h1>
+<p class="sub">Scan a medicine barcode with this phone and it is added to the bill on the MEGA ERP computer.</p></div></header>
+<main>
 <div id="err" class="err" style="display:none"></div>
 
 <div id="lastc" class="card" style="display:none">
-  <b>Last computer</b><br><span id="lh"></span>
+  <b>Last used computer</b><br><span id="lh"></span>
   <div class="row"><button id="goLast">Connect</button><button id="forget" class="g">Forget</button></div>
 </div>
 
@@ -39,34 +49,35 @@ button.g{background:#2a4a43}
 </div>
 
 <div id="autoCard" class="card">
-  <b>Auto find computer (Wi-Fi or USB cable)</b><br>
+  <b>Find the computer (Wi-Fi or USB cable)</b><br>
   <span class="small">USB cable: phone Settings &gt; USB tethering ON. MEGA ERP must be open with Mobile Scanner ON.</span>
   <button id="auto">Find computer automatically</button>
   <div id="found"></div>
 </div>
 
 <div class="card">
-  <b>Option 1: scan the QR code</b><br>
+  <b>Scan the QR code</b><br>
   On the computer open MEGA ERP: <b>Settings &gt; Mobile Scanner</b> and turn it ON. A QR code is shown there.
   <button id="qrb">Scan the QR code</button>
   <div id="cam"><video id="v" playsinline muted autoplay></video><div>Point the camera at the QR code on the computer</div></div>
 </div>
 
 <div class="card">
-  <b>Option 2: type it</b>
+  <b>Or type the details</b>
   <input id="ip" placeholder="Computer address, for example 192.168.1.5" inputmode="decimal" autocomplete="off">
   <input id="code" placeholder="6-digit pairing code" inputmode="numeric" maxlength="6" autocomplete="off">
   <button id="conn">Connect</button>
 </div>
 <p class="small">The phone and the computer must be on the same Wi-Fi or connected by USB tethering. This app only connects to computers of your own network.</p>
 
-<script src="zxing.min.js"></script>
+</main>
 <script>
 (function(){
 var $=function(i){return document.getElementById(i)},A=window.MegaApp||null,stream=null,timer=0;
 var store={save:function(u){try{localStorage.setItem("mega_last",u)}catch(e){}},last:function(){try{return localStorage.getItem("mega_last")||""}catch(e){return ""}},forget:function(){try{localStorage.removeItem("mega_last")}catch(e){}}};
 var S=A||store;
 if(!A){$("autoCard").style.display="none";$("iosCard").style.display="block"}
+function loadZx(cb){if(window.ZXing){cb();return}var e=document.createElement("script");e.src="zxing.min.js";e.onload=cb;e.onerror=function(){showErr("Could not load the QR reader. Type the address and code instead.")};document.head.appendChild(e)}
 function showErr(t){var e=$("err");e.textContent=t;e.style.display="block"}
 var q=new URLSearchParams(location.search);
 if(q.get("err"))showErr("Cannot connect to the computer ("+q.get("err")+"). Check that the phone is on the same Wi-Fi, MEGA ERP is open on the computer and Settings > Mobile Scanner is ON.");
@@ -108,7 +119,7 @@ function stopCam(){clearInterval(timer);if(stream){stream.getTracks().forEach(fu
 $("qrb").onclick=function(){
   if(stream){stopCam();return}
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){showErr("The camera is not available. Type the address and code instead.");return}
-  navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:1280}},audio:false}).then(function(s){
+  loadZx(function(){navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:1280}},audio:false}).then(function(s){
     stream=s;var v=$("v");v.srcObject=s;v.play&&v.play();$("cam").style.display="block";
     var Z=window.ZXing,h=new Map();h.set(Z.DecodeHintType.POSSIBLE_FORMATS,[Z.BarcodeFormat.QR_CODE]);h.set(Z.DecodeHintType.TRY_HARDER,true);
     var rd=new Z.MultiFormatReader();rd.setHints(h);var cv=document.createElement("canvas");
@@ -118,6 +129,6 @@ $("qrb").onclick=function(){
       try{var r=rd.decode(new Z.BinaryBitmap(new Z.HybridBinarizer(new Z.HTMLCanvasElementLuminanceSource(cv))));var t=r&&r.getText();
         if(t){if(/^https:\/\//.test(t)){go(t)}else showErr("This QR code is not from MEGA ERP. Scan the QR code shown in Settings > Mobile Scanner.")}}catch(e){}
     },200);
-  }).catch(function(e){showErr("Camera is not allowed ("+(e&&e.name||"error")+"). Allow the camera for this app in the phone settings, or type the address and code.")})};
+  }).catch(function(e){showErr("Camera is not allowed ("+(e&&e.name||"error")+"). Allow the camera for this app in the phone settings, or type the address and code.")})})};
 })();
 </script></body></html>

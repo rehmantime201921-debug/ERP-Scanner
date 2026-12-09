@@ -64,6 +64,21 @@ public class MainActivity extends Activity {
         return u != null && (u.startsWith("file:///android_asset/") || u.startsWith(Uri.fromFile(uiDir()).toString()));
     }
 
+    /** True when the file on the server has the same size as ours (cheap check, so the big zxing file is not downloaded every launch). */
+    private static boolean sameSize(String u, long len) {
+        try {
+            HttpURLConnection c = (HttpURLConnection) new URL(u).openConnection();
+            c.setRequestMethod("HEAD");
+            c.setRequestProperty("Accept-Encoding", "identity");
+            c.setConnectTimeout(6000);
+            c.setReadTimeout(8000);
+            c.setUseCaches(false);
+            return c.getResponseCode() == 200 && c.getContentLengthLong() == len;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
     private static byte[] fetch(String u) throws Exception {
         HttpURLConnection c = (HttpURLConnection) new URL(u).openConnection();
         c.setConnectTimeout(6000);
@@ -91,12 +106,17 @@ public class MainActivity extends Activity {
                     long t = System.currentTimeMillis();
                     byte[][] got = new byte[UI_FILES.length][];
                     for (int i = 0; i < UI_FILES.length; i++) {
+                        File lf = new File(dir, UI_FILES[i]);
+                        if (i == 1 && lf.exists() && lf.length() > 10000 && sameSize(UI_BASE + UI_FILES[i], lf.length())) {
+                            continue; // zxing unchanged: keep the saved copy
+                        }
                         got[i] = fetch(UI_BASE + UI_FILES[i] + "?t=" + t);
                         int min = i == 0 ? 1000 : 10000;
                         if (got[i].length < min) return; // broken upload: keep what we have
                         if (i == 0 && !new String(got[i], "UTF-8").contains("MEGA Scan")) return;
                     }
                     for (int i = 0; i < UI_FILES.length; i++) {
+                        if (got[i] == null) continue;
                         File f = new File(dir, UI_FILES[i]);
                         boolean same = false;
                         if (f.exists() && f.length() == got[i].length) {
@@ -176,7 +196,7 @@ public class MainActivity extends Activity {
                     if (!prefixes.contains(pre)) prefixes.add(pre);
                 }
             }
-            ExecutorService ex = Executors.newFixedThreadPool(48);
+            ExecutorService ex = Executors.newFixedThreadPool(120);
             for (String pre : prefixes) {
                 for (int i = 1; i < 255; i++) {
                     final String h = pre + i;
@@ -186,7 +206,7 @@ public class MainActivity extends Activity {
                         public void run() {
                             Socket so = new Socket();
                             try {
-                                so.connect(new InetSocketAddress(h, pt), 600);
+                                so.connect(new InetSocketAddress(h, pt), 400);
                                 found.add(h);
                             } catch (Exception e) {
                                 // not here
@@ -198,7 +218,7 @@ public class MainActivity extends Activity {
                 }
             }
             ex.shutdown();
-            ex.awaitTermination(25, TimeUnit.SECONDS);
+            ex.awaitTermination(12, TimeUnit.SECONDS);
         } catch (Exception e) {
             // ignore
         }
@@ -228,7 +248,8 @@ public class MainActivity extends Activity {
         sp = getSharedPreferences("mega_scan", MODE_PRIVATE);
 
         wv = new WebView(this);
-        wv.setBackgroundColor(Color.parseColor("#0b1f1b"));
+        wv.setBackgroundColor(Color.parseColor("#eef1f6"));
+        getWindow().setStatusBarColor(Color.parseColor("#14264d"));
         setContentView(wv);
 
         WebSettings s = wv.getSettings();
@@ -287,8 +308,41 @@ public class MainActivity extends Activity {
         }
 
         String last = sp.getString("url", "");
-        wv.loadUrl(okUrl(last) ? last : startUrl());
+        if (okUrl(last)) openWhenReachable(last);
+        else wv.loadUrl(startUrl());
         updateUi();
+    }
+
+    /**
+     * The saved computer is opened only if it answers within 1.5 seconds. If the computer is off or on another network,
+     * the connect screen opens at once (before, the WebView waited for a long time-out and the app looked stuck).
+     */
+    private void openWhenReachable(final String u) {
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                boolean ok = false;
+                Socket so = new Socket();
+                try {
+                    Uri x = Uri.parse(u);
+                    int port = x.getPort() > 0 ? x.getPort() : 443;
+                    so.connect(new InetSocketAddress(x.getHost(), port), 1500);
+                    ok = true;
+                } catch (Exception e) {
+                    ok = false;
+                } finally {
+                    try { so.close(); } catch (Exception e) { }
+                }
+                final boolean reach = ok;
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (isFinishing() || isDestroyed() || wv == null) return;
+                        wv.loadUrl(reach ? u : startUrl());
+                    }
+                });
+            }
+        }).start();
     }
 
     @Override
